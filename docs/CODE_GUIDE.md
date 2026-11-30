@@ -22,8 +22,7 @@
 ur5e_drillgrasp/
 ├── source/ur5e_drillgrasp/ur5e_drillgrasp/
 │   ├── assets/
-│   │   ├── robots/drill_ur5e.py        # UR5e+手的 USD 资产配置（执行器/传感器/初始位）
-│   │   └── objects/drill.py            # 旧"电钻"物体配置（当前任务不用，留档）
+│   │   └── robots/drill_ur5e.py        # UR5e+手的 USD 资产配置（执行器/传感器/初始位）
 │   └── tasks/manager_based/ur5e_drillgrasp/
 │       ├── __init__.py                 # gym 任务注册：Template-Ur5e-Drillgrasp-v0
 │       ├── ur5e_drillgrasp_env_cfg.py  # ★ 环境总配置（场景/动作/观测/奖励/终止/事件/课程/命令）
@@ -40,8 +39,7 @@ ur5e_drillgrasp/
 │           ├── termination.py          # 终止条件
 │           ├── object_geometry.py      # 形状抽象层（box/sphere；Phase 1）
 │           ├── object_pool.py          # 当前激活物体访问器（Phase 2 一个权重）
-│           ├── delay.py                # 延迟鲁棒化包装器（训练用）
-│           └── commands/drill_pose_command.py  # 目标位姿命令（当前 config 挂载但观测未用）
+│           └── delay.py                # 延迟鲁棒化包装器（训练用）
 ├── scripts/rsl_rl/                     # train / play / eval_final / eval_deploy / cli_args
 ├── scripts/analysis/make_paper_figures.py  # 论文图生成
 ├── docs/                               # 论文草稿、图表、本文
@@ -65,7 +63,6 @@ ur5e_drillgrasp/
 | TerminationManager | `TerminationsCfg` | 判断 episode 是否结束 | 6 个终止条件 |
 | EventManager | `EventCfg` | 每集重置/启动时的状态改写 | 关节复位、远起、预备位、cube 复位 |
 | CurriculumManager | `CurriculumCfg` | 训练中按需调整参数/奖励/事件 | 15 个课程项 |
-| CommandManager | `CommandsCfg` | 采样目标命令（可选） | `drill_pose`（当前未用于观测） |
 
 **一个策略步（30 Hz）大致流程**：
 
@@ -231,7 +228,7 @@ TerminationManager：是否终止/超时（§9）
 
 ### 3.9 CommandsCfg
 
-`drill_pose = DrillPoseCommand`（`resampling_time_range=(1000,1000)`，`debug_vis=True`）。任务当前把目标固定为 cube 位置；**观测与奖励的现行实现并不读取该 command**（观测项都是相对 cube 真值/几何量）。保留它是为"电钻阶段"的目标约束扩展。
+当前**无命令项**：保留空 `CommandsCfg` 以兼容 `ManagerBasedRLEnvCfg`，运行时 `CommandManager` 0 项；观测/奖励均使用物体真值/几何量。
 
 ### 3.10 `apply_final_deploy_overrides(cfg)`：部署配置一键切换（非常重要）
 
@@ -599,7 +596,6 @@ LIFT_FOUR = {"n": 0.0, "sigma": 0.05, "touch": 0.0, "touch_soft": 0.02}  # 贴�
   - 手：`ImplicitActuatorCfg`，`stiffness=35.0, damping=8.0, effort_limit_sim=3.0`（Nm）（位置目标下的隐含 PD；effort 上限防深穿求解爆炸）；
 - **自碰撞**：`enabled_self_collisions=False`。
 
-`assets/objects/drill.py` 是旧"电钻"配置（当前任务不 spawn，留档）。
 
 ---
 

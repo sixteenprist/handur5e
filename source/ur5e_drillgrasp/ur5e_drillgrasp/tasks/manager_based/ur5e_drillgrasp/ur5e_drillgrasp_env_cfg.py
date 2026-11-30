@@ -19,8 +19,6 @@ from isaaclab.sim.spawners.materials.physics_materials_cfg import RigidBodyMater
 from isaaclab.utils import configclass
 
 from ur5e_drillgrasp.assets.robots.drill_ur5e import DRILL_UR5E_CFG
-# [归档 2026-10-15] DRILL_CFG 未使用（仅下方注释示例）：from ur5e_drillgrasp.assets.objects import DRILL_CFG
-from isaaclab.managers import CommandTermCfg as CmdTerm
 from isaaclab.managers import CurriculumTermCfg as CurrTerm
 from isaaclab.sensors import ContactSensorCfg
 
@@ -260,14 +258,6 @@ class ObservationsCfg:
         #   S2 尚未出成果，弃旧 ckpt 重训成本最低——本版从头训练（所有旧 ckpt 不兼容）。
         #   （v71 曾因 109 维 ckpt 兼容把本项放 critic；现 ckpt 包袱已解除。）
         fingertip_force = ObsTerm(func=mdp.fingertip_contact_force, )
-
-        # ---------------- 目标命令 ----------------
-        # [2026-09-14 精简] 注释：固定目标下该命令是 7 维常量观测（无信息量），从头训练无兼容负担。
-        #   未来做"目标随机化泛化"时再启用（policy 105→98 维，rsl_rl_ppo_cfg 注释已同步）。
-        # goal_pose = ObsTerm(
-        #     func=mdp.generated_commands,
-        #     params={"command_name": "drill_pose"},
-        # )
 
         def __post_init__(self):
             self.enable_corruption = False
@@ -848,12 +838,7 @@ class CurriculumCfg:
 
 @configclass
 class CommandsCfg:
-    """命令配置类。"""
-    drill_pose = CmdTerm(
-        class_type=mdp.DrillPoseCommand,
-        resampling_time_range=(1000.0, 1000.0),
-        debug_vis=True,
-    )
+    """命令配置类（当前无命令项；保留空类以兼容 ManagerBasedRLEnvCfg，CommandManager 0 项）。"""
 
 
 @configclass

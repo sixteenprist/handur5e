@@ -1,4 +1,4 @@
-# UR5e 抓取项目 · 检查点与实验索引（更新：2026-11-16）
+# UR5e 抓取项目 · 检查点与实验索引（更新：2026-11-30）
 
 > 本文件是项目的"状态单一入口"：当前交付是什么、每个版本从哪来、战绩如何、如何复现。
 > 历史线（①–⑫）保留溯源；**当前交付与结论见顶部速览、⑬–⑳ 与文末"交付与版本索引"**。
@@ -54,7 +54,7 @@
 - ⑯ v58 延迟鲁棒（新主交付）｜⑰ 动作延迟补测+硬件定案｜⑱ 论文草稿+课程消融启动
 - ⑲ 课程消融完成｜⑳ 奖励消融复评+瘦身｜㉑ 一套代码｜㉒ 球专用｜㉓ 球延迟鲁棒｜㉔ play 滤波
 - **㉕ Phase 2「一个权重」对象池（已完成：方块100%/球97.5%）**｜㉖ v60 从零一个权重（进行中）
-- **㉗ 最终交付：专家蒸馏（随机位姿）**｜交付与版本索引｜附录：checkpoint 映射
+- **㉗ 最终交付：专家蒸馏（随机位姿）**｜㉘ 工程清理与代码审计｜交付与版本索引｜附录：checkpoint 映射
 
 ## 常用命令
 
@@ -747,6 +747,35 @@ rate0.5 双方失败（合同 ≥1.5）；池-球重置 bug 仍在（未用池�
 **产物**：权重 `best/grasp_v60_distilled_aug_pose.pt`；数据 `logs/distill/bc_data_aug_pose.pt`；
 脚本 `scripts/analysis/collect_distill_data.py --augment`；训练 `train.py --bc_data/--bc_epochs`；
 专家 `best/grasp_v58_delayrobust.pt`、`best/grasp_ball_pose_delayrobust.pt`。
+
+## ㉘ 工程清理与代码审计（2026-11-30）
+
+**1. 旧脚本/输出（核对无引用后删除）**：`scripts/{hand_probe,verify_cube_in_hand,scripted_grasp,debug_tcp_pose,transfer_actor}.py`；
+`hand_probe_out/`、`scripted_grasp_out/`、`outputs/`（16M 旧 hydra，已跟踪）；`.gitignore` 加 `outputs/`。提交 `c2d346e`/`9f7b214`。
+
+**2. logs 瘦身 12G→4.9G**：
+- 每个 run 的 `model_*` 保留"每 100 迭代 + 最终 + model_bc"（保留 640 个/3.0G，删 818 个/4.4G）；
+- 删除失败/暂停 run：`ur5e_grasp_v59_strict`、`ur5e_grasp_v60_distill`、`ur5e_grasp_v60_scratch`、
+  `v60_aborted_bug`、v5 的 11-03 三个崩溃尝试；
+- 删除旧蒸馏数据（clean/名义位），保留 `cube_aug`/`ball_aug_pose`/`bc_data_aug_pose`（921M）；
+- 核对：`best/` 全部权重、v58/球/球延迟/v59/球位姿/最终 BC 的最终 checkpoint、init、论文日志均在。
+
+**3. Bug 修复（前后检查）**：
+- `eval_deploy --shape ball` 原走池-球（修前 5 集力 0.00N）；改单形状 sphere（力 0.76/0.45N），提交 `0adf9c7`；
+- `train.py` model_bc 保存告警（`_prepare_logging_writer`）、`collect` 未用 `sys`、`object_pool` 过时注释、
+  `eval_final` 不可靠"末步持住"；`.gitignore` 加 `outputs/`。
+
+**4. drill 冗余清理**：删除 `assets/objects/drill.py`、`mdp/commands`、`CommandsCfg.drill_pose`、注释与 CODE_GUIDE 引用；
+保留 `drill_ur5e` 机器人资产、任务/项目名、`drill_dropped` 终止函数名。CommandManager 1→0；训练烟雾通过；
+最终学生回归 5/5 严格（球 ±4cm）。
+
+**剩余**：
+- `README.md` 仍是 IsaacLab 模板（建议重写为项目说明）；
+- `DeployShim`/15 场景表在 `eval_deploy` 与 `collect_distill_data` 重复（可抽共享模块）；
+- `CUBE_POSE_RANGE`/`BALL_POSE_RANGE` 可合并；`BALL_CONTACT_K` 仅池训练用（可文档化）；
+- `best/` 仍有约 60 个历史权重（v17–v55/grasp_lift_*），logs 仍有历史 run（stage*/v4/reach_only、v57/v58 崩溃尝试），
+  可按需再精简；
+- 池-球重置、从零方案 2、柱体、真机感知/桥/部署流程未做；球 d4 88% vs 专家 96%（≤2 步 100%）。
 
 ## 交付与版本索引（按用途排序）
 
