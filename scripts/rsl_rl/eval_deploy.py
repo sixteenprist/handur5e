@@ -37,7 +37,6 @@ USD stage 会累积内存且实测卡死）。评估口径与 ``eval_final.py`` 
 """
 
 import argparse
-import collections
 import os
 
 parser = argparse.ArgumentParser(description="部署条件评测 harness（策略侧注入真机不完美）")
@@ -89,121 +88,16 @@ from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.agents.rsl_rl_ppo_cfg import PPORunnerCfg  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import rewards as R  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import object_pool as P  # noqa: E402
+from ur5e_drillgrasp.utils.deploy import DeployShim, SCENARIOS  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.ur5e_drillgrasp_env_cfg import (  # noqa: E402
     apply_final_deploy_overrides,
 )
 
 SUCCESS_HEIGHT = 0.08  # 与 eval_final.py / lift_success_reward 对齐
-N_POS, N_VEL = 26, 26  # obs 前 52 维 = 关节位置差 + 关节速度（见 DEPLOY_INTERFACE.md §2）
 
 # 默认场景矩阵：单项 + 组合（组合 = 中档三件套）
 # [2026-10-14 第一轮实测后的补充] rate 0.5 全崩 → 补 1.5/2.0 找良性阈值；
 #   补 filter+delay1 现实组合；filter_b0.7 看更温和的滤波是否零损。
-SCENARIOS = {
-    "baseline": {},
-    "filter_b0.7": {"beta": 0.7},
-    "filter_b0.5": {"beta": 0.5},
-    "filter_b0.33": {"beta": 0.33},
-    "delay_d1": {"delay": 1},
-    "delay_d2": {"delay": 2},
-    "delay_d4": {"delay": 4},
-    "noise": {"noise_pos": 0.002, "noise_vel": 0.01},
-    "rate_arm0.5": {"rate_arm": 0.5},
-    "rate_arm1.5": {"rate_arm": 1.5},
-    "rate_arm2.0": {"rate_arm": 2.0},
-    "filter_b0.5_d1": {"beta": 0.5, "delay": 1},
-    "combo_b0.5_d2_noise": {"beta": 0.5, "delay": 2, "noise_pos": 0.002, "noise_vel": 0.01},
-    # [2026-10-15 补测] 动作延迟（命令晚 N 步才生效；真机传输+执行器滞后的另一半）
-    "act_d1": {"act_delay": 1},
-    "act_d2": {"act_delay": 2},
-    "act_d1_b0.5": {"act_delay": 1, "beta": 0.5},
-    "act_d1_obs_d1": {"act_delay": 1, "delay": 1},
-}
-
-
-class DeployShim:
-    """策略垫片：观测延迟/加噪 → 策略 → 动作滤波/限幅。"""
-
-    def __init__(
-        self,
-        policy,
-        beta=None,
-        delay=0,
-        rate_arm=None,
-        noise_pos=0.0,
-        noise_vel=0.0,
-        act_delay=0,
-    ):
-        self.policy = policy
-        self.beta = beta
-        self.delay = int(delay)
-        self.rate_arm = rate_arm
-        self.act_delay = int(act_delay)
-        self._act_buf = []
-        self.noise_pos = float(noise_pos)
-        self.noise_vel = float(noise_vel)
-        self._hist = None
-        self._prev = None
-
-    def reset(self):
-        """episode 开始时清空延迟缓冲与滤波状态（模拟真机重启后无历史）。"""
-        self._hist = collections.deque(maxlen=self.delay + 1) if self.delay > 0 else None
-        self._act_buf = []
-        self._prev = None
-
-    def __call__(self, obs):
-        # obs 是 TensorDict（键 'policy'/'critic'，见 probe_obs_type）：垫片只操作 policy 张量
-        t = obs["policy"]
-
-        # 1) 观测延迟：延迟未满时用最旧样本（warmup 行为，真机等同"刚上电还没新帧"）
-        if self._hist is not None:
-            self._hist.append(t.detach().clone())
-            obs_use = self._hist[0]
-        else:
-            obs_use = t
-
-        # 2) 观测噪声：只加在前 52 维（关节位置差/速度）
-        if self.noise_pos > 0.0 or self.noise_vel > 0.0:
-            obs_use = obs_use.clone()
-            if self.noise_pos > 0.0:
-                obs_use[:, 0:N_POS] += torch.randn_like(obs_use[:, 0:N_POS]) * self.noise_pos
-            if self.noise_vel > 0.0:
-                obs_use[:, N_POS : N_POS + N_VEL] += (
-                    torch.randn_like(obs_use[:, N_POS : N_POS + N_VEL]) * self.noise_vel
-                )
-
-        if self._hist is not None or self.noise_pos > 0.0 or self.noise_vel > 0.0:
-            obs_td = obs.clone()
-            obs_td["policy"] = obs_use
-            a = self.policy(obs_td)
-        else:
-            a = self.policy(obs)
-
-        if self._prev is None:
-            self._prev = a.detach().clone()
-
-        # 3) 动作低通：EMA（用上一发出值，含已被限幅的结果 → 与真机伺服一致）
-        if self.beta is not None and self.beta < 1.0:
-            a = self.beta * a + (1.0 - self.beta) * self._prev
-
-        # 4) 手臂步间限幅（raw 空间；手部已有环境内 max_delta=0.3 保护，不重复施加）
-        if self.rate_arm is not None:
-            a = a.clone()
-            d = (a[:, :6] - self._prev[:, :6]).clamp(-self.rate_arm, self.rate_arm)
-            a[:, :6] = self._prev[:, :6] + d
-
-        # 5) 动作延迟：命令晚 act_delay 步才生效（真机链路顺序：滤波→限幅→传输/执行器滞后）
-        if self.act_delay > 0:
-            self._act_buf.append(a.detach().clone())
-            if len(self._act_buf) <= self.act_delay:
-                a = torch.zeros_like(a)          # warmup=空命令（与训练 wrapper 的重置填充一致）
-            else:
-                a = self._act_buf.pop(0)
-
-        self._prev = a.detach().clone()
-        return a
-
-
 def run_scenario(env, policy, name: str, params: dict, N: int, T: int) -> dict:
     """单场景：reset → 施加注入跑 N 集 → 返回指标（环境/策略复用，避免重建 stage）。"""
     shim = DeployShim(policy, **params)
