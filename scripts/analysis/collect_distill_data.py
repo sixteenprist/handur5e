@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 
 parser = argparse.ArgumentParser(description="收集专家 BC 数据（方块/球）")
 parser.add_argument("--task", type=str, default="Template-Ur5e-Drillgrasp-v0")

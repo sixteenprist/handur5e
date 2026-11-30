@@ -99,7 +99,6 @@ def main():
     cross_step = torch.full((N,), -1, dtype=torch.long, device=uw.device)
     hold_ok = torch.zeros(N, device=uw.device)
     hold_tot = torch.zeros(N, device=uw.device)
-    last_gate_ok = torch.zeros(N, dtype=torch.bool, device=uw.device)
 
     with torch.no_grad():
         for step_idx in range(T):
@@ -120,7 +119,6 @@ def main():
             if active.any():
                 hold_ok[active] += gate_ok[active].float()
                 hold_tot[active] += 1.0
-            last_gate_ok = gate_ok
             zmax = torch.maximum(zmax, dz)
             dmax = torch.maximum(dmax, dxy)
 
@@ -130,7 +128,6 @@ def main():
     hold_frac = torch.where(hold_tot > 0, hold_ok / hold_tot.clamp(min=1.0), torch.zeros_like(hold_ok))
     succ_grasp = succ & (hold_tot > 0) & (hold_frac >= 0.8)
     succ_strict = succ_grasp & (d_at <= 0.04)
-    held_end = succ & last_gate_ok
 
     print("=" * 64, flush=True)
     print(f"最终验收评测（N={N}，每集 {T} 步，确定性策略，最终部署配置）", flush=True)
@@ -169,8 +166,7 @@ def main():
     )
     if succ.any():
         print(
-            f"  持住期门控  : mean {float(hold_frac[succ].mean()) * 100:.0f}%"
-            f" / 末步仍持住 {int(held_end.sum())}/{int(succ.sum())}",
+            f"  持住期门控  : mean {float(hold_frac[succ].mean()) * 100:.0f}%",
             flush=True,
         )
     env.close()

@@ -52,7 +52,7 @@ parser.add_argument("--num_envs", type=int, default=100, help="评测环境数 =
 parser.add_argument("--steps", type=int, default=300, help="每集步数（默认 300 ≈ 10s@30Hz）")
 parser.add_argument("--scenario", type=str, default="all", help="all / baseline / 单项名 / custom")
 parser.add_argument("--shape", type=str, default="auto", choices=["auto", "cube", "ball"],
-                    help="物体：auto=沿用环境变量(默认非池方块)；cube=强制方块；ball=对象池强制球(自动 OBJECT_POOL=1)")
+                    help="物体：auto=沿用环境变量(默认非池方块)；cube=强制方块；ball=强制球(单形状 sphere；BALL_POSE_RANGE 仍由环境变量控制)")
 parser.add_argument("--beta", type=float, default=None, help="动作低通系数（1.0=不过滤；越小越平滑）")
 parser.add_argument("--delay", type=int, default=0, help="观测延迟步数（0=无延迟）")
 parser.add_argument("--act-delay", type=int, default=0, help="动作延迟步数（命令晚 N 步生效；0=无）")
@@ -61,12 +61,17 @@ parser.add_argument("--noise-pos", type=float, default=0.0, help="关节位置�
 parser.add_argument("--noise-vel", type=float, default=0.0, help="关节速度观测噪声 σ（rad/s）")
 parser.add_argument("--seed", type=int, default=42, help="每个场景 reset 前的随机种子（保证各场景起点可比）")
 args_cli = parser.parse_args()
-# [v60] 形状选择：必须在 parse_env_cfg 之前注入环境变量
+# [v60/2026-11-17 修复] 形状选择：必须在 parse_env_cfg 之前注入环境变量。
+#   ball 必须用单形状 sphere（池-球的重置分布与单形状不一致，会把球测成推/滚）。
 if args_cli.shape == "cube":
-    os.environ["EVAL_SHAPE"] = "cube"
+    os.environ["OBJECT_KIND"] = "box"
+    os.environ.pop("OBJECT_POOL", None)
+    os.environ.pop("EVAL_SHAPE", None)
 elif args_cli.shape == "ball":
-    os.environ["OBJECT_POOL"] = "1"
-    os.environ["EVAL_SHAPE"] = "ball"
+    os.environ["OBJECT_KIND"] = "sphere"
+    os.environ.setdefault("OBJECT_SIZE", "0.03")
+    os.environ.pop("OBJECT_POOL", None)
+    os.environ.pop("EVAL_SHAPE", None)
 
 from isaaclab.app import AppLauncher  # noqa: E402
 

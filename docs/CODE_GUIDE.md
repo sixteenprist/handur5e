@@ -315,6 +315,10 @@ OBJECT_POOL=1 EVAL_SHAPE=ball python scripts/rsl_rl/eval_final.py --checkpoint <
 - **增广 BC（2026-11-13）**：`collect_distill_data.py --augment 1` 用 15 个部署扰动场景（延迟/滤波/限幅/噪声，
   与 `eval_deploy.DeployShim` 同顺序）重采 90 万样本；BC 学生部署裕度达到专家天花板（方块 d4 94%/v58 92%；
   球 d4 72%=专家、act1+β0.5 83%/专家 80%）。权重 `best/grasp_v60_distilled_aug.pt`；无需 PPO。
+- **最终（2026-11-30）**：球专家先做 ±4cm 随机位姿微调（3000 迭代，严格 200/200、漂移 98.5%），再重采球
+  增广数据并 BC；学生 `best/grasp_v60_distilled_aug_pose.pt` 球 ±4cm 严格 200/200（漂移 99.0%，专家 98.5%）；
+  部署除球 d4 88%（专家 96%）外与专家同档。`BALL_POSE_RANGE` 控制球位姿；`eval_deploy --shape ball`
+  已改为单形状 sphere（不再走池）。
 
 ---
 

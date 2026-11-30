@@ -303,6 +303,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         # 保存 BC 后、PPO 前的策略（诊断/可直接使用；PPO 的全新 critic 首轮更新可能破坏它）
         try:
             os.makedirs(log_dir, exist_ok=True)
+            runner._prepare_logging_writer()  # 初始化 logger_type（save 内部会读它）
             runner.save(os.path.join(log_dir, "model_bc.pt"), 0)
             print("[BC] 已保存 model_bc.pt（PPO 前）", flush=True)
         except Exception as _e:  # noqa: BLE001
