@@ -289,7 +289,7 @@ TerminationManager：是否终止/超时（§9）
 - **最终（2026-11-30）**：球专家先做 ±4cm 随机位姿微调（3000 迭代，严格 200/200、漂移 98.5%），再重采球
   增广数据并 BC；学生 `best/grasp_v60_distilled_aug_pose.pt` 球 ±4cm 严格 200/200（漂移 99.0%，专家 98.5%）；
   部署除球 d4 88%（专家 96%）外与专家同档。`BALL_POSE_RANGE` 控制球位姿；`eval_deploy --shape ball`
-  已改为单形状 sphere（不再走池）。
+  已改为单形状 sphere。
 
 ---
 

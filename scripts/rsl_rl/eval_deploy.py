@@ -51,7 +51,7 @@ parser.add_argument("--num_envs", type=int, default=100, help="评测环境数 =
 parser.add_argument("--steps", type=int, default=300, help="每集步数（默认 300 ≈ 10s@30Hz）")
 parser.add_argument("--scenario", type=str, default="all", help="all / baseline / 单项名 / custom")
 parser.add_argument("--shape", type=str, default="auto", choices=["auto", "cube", "ball"],
-                    help="物体：auto=沿用环境变量(默认非池方块)；cube=强制方块；ball=强制球(单形状 sphere；BALL_POSE_RANGE 仍由环境变量控制)")
+                    help="物体：auto=沿用环境变量(默认方块)；cube=强制方块；ball=强制球(单形状 sphere；BALL_POSE_RANGE 仍由环境变量控制)")
 parser.add_argument("--beta", type=float, default=None, help="动作低通系数（1.0=不过滤；越小越平滑）")
 parser.add_argument("--delay", type=int, default=0, help="观测延迟步数（0=无延迟）")
 parser.add_argument("--act-delay", type=int, default=0, help="动作延迟步数（命令晚 N 步生效；0=无）")
