@@ -30,7 +30,6 @@ args_cli = parser.parse_args()
 
 # 专家使用 111 维单形状环境（形状位只在学生 env 打开）
 os.environ.pop("SHAPE_OBS", None)
-os.environ.pop("OBJECT_POOL", None)
 if args_cli.shape == "ball":
     os.environ["OBJECT_KIND"] = "sphere"
     os.environ["OBJECT_SIZE"] = str(args_cli.radius)

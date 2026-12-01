@@ -60,17 +60,12 @@ parser.add_argument("--noise-pos", type=float, default=0.0, help="关节位置�
 parser.add_argument("--noise-vel", type=float, default=0.0, help="关节速度观测噪声 σ（rad/s）")
 parser.add_argument("--seed", type=int, default=42, help="每个场景 reset 前的随机种子（保证各场景起点可比）")
 args_cli = parser.parse_args()
-# [v60/2026-11-17 修复] 形状选择：必须在 parse_env_cfg 之前注入环境变量。
-#   ball 必须用单形状 sphere（池-球的重置分布与单形状不一致，会把球测成推/滚）。
+# 形状选择：必须在 parse_env_cfg 之前注入环境变量（单形状环境，立方体/球各一套）。
 if args_cli.shape == "cube":
     os.environ["OBJECT_KIND"] = "box"
-    os.environ.pop("OBJECT_POOL", None)
-    os.environ.pop("EVAL_SHAPE", None)
 elif args_cli.shape == "ball":
     os.environ["OBJECT_KIND"] = "sphere"
     os.environ.setdefault("OBJECT_SIZE", "0.03")
-    os.environ.pop("OBJECT_POOL", None)
-    os.environ.pop("EVAL_SHAPE", None)
 
 from isaaclab.app import AppLauncher  # noqa: E402
 
@@ -87,7 +82,6 @@ from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.agents.rsl_rl_ppo_cfg import PPORunnerCfg  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import rewards as R  # noqa: E402
-from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import object_pool as P  # noqa: E402
 from ur5e_drillgrasp.utils.deploy import DeployShim, SCENARIOS  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.ur5e_drillgrasp_env_cfg import (  # noqa: E402
     apply_final_deploy_overrides,
@@ -106,7 +100,7 @@ def run_scenario(env, policy, name: str, params: dict, N: int, T: int) -> dict:
     torch.manual_seed(args_cli.seed)  # 各场景起点对齐
     obs, _ = env.reset()
     shim.reset()
-    cp0 = P.active_pos(uw).clone()  # [v60] 当前激活物体（非池 = cube_obj）
+    cp0 = uw.scene["cube_obj"].data.root_pos_w.clone()
     device = env.unwrapped.device
 
     zmax = torch.zeros(N, device=device)
@@ -122,7 +116,7 @@ def run_scenario(env, policy, name: str, params: dict, N: int, T: int) -> dict:
             a = shim(obs)
             obs, _, _, _ = env.step(a)
             fv = torch.norm(R._fingertip_force_vectors(env.unwrapped), dim=-1)
-            ppos = P.active_pos(uw)
+            ppos = uw.scene["cube_obj"].data.root_pos_w
             dz = ppos[:, 2] - cp0[:, 2]
             dxy = torch.norm((ppos - cp0)[:, :2], dim=-1)
             newly = (zmax < SUCCESS_HEIGHT) & (dz >= SUCCESS_HEIGHT)
@@ -185,8 +179,7 @@ def main():
     print("=" * 72, flush=True)
     print(f"部署条件评测（N={N}，每集 {T} 步，确定性策略，最终部署配置）", flush=True)
     print(f"  权重: {args_cli.checkpoint}", flush=True)
-    print(f"  形状: {args_cli.shape}（OBJECT_POOL={os.environ.get('OBJECT_POOL','0')}, "
-          f"EVAL_SHAPE={os.environ.get('EVAL_SHAPE','-')}）", flush=True)
+    print(f"  形状: {args_cli.shape}", flush=True)
     print("=" * 72, flush=True)
 
     # 环境与策略只建一次（见文件头"实现说明"）

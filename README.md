@@ -50,7 +50,7 @@ ur5e_drillgrasp/
 │   └── tasks/manager_based/ur5e_drillgrasp/
 │       ├── ur5e_drillgrasp_env_cfg.py   # 场景/动作/观测/奖励/终止/事件/课程配置
 │       ├── mdp/                         # actions/observations/rewards/curriculum/events/
-│       │                                # termination/object_geometry/object_pool/delay
+│       │                                # termination/object_geometry/delay
 │       └── agents/                      # PPO 配置与 σ 护栏
 ├── scripts/rsl_rl/                      # train / play / eval_final / eval_deploy / cli_args
 ├── scripts/analysis/                    # 专家数据采集与论文图生成
@@ -141,7 +141,7 @@ python scripts/rsl_rl/eval_deploy.py \
 ```
 
 `eval_deploy` 覆盖基线、观测/动作延迟、动作低通、观测噪声、手臂速率限幅及其组合；
-`--shape ball` 使用单形状球环境（不走对象池）。
+`--shape ball` 使用单形状球环境。
 
 ### 5. 可视化
 
@@ -198,14 +198,14 @@ python scripts/rsl_rl/train.py --task Template-Ur5e-Drillgrasp-v0 --headless \
 除“净提升”外，项目使用严格口径判断是否“真抓住”：达到成功高度后的一段时间内，指尖接触力需
 持续达标，且水平漂移不超过限制。仅“推/滚/托举”到高度不算稳定抓取。
 
-## 形状处理与对象池
+## 形状处理
 
 - **Phase 1（形状抽象）**：`object_geometry` 支持 box / sphere，用于分别训练/评测；
-- **Phase 2（对象池）**：曾实现“一个环境两物体、逐集随机激活”的混合环境，用于尝试无形状位的
-  单一策略；发现池-球环境的重置分布与单形状环境不一致，球专家在池中会退化为推/滚；
-- **当前最终方法不使用对象池**：一个权重在**单形状环境**中训练/评测，形状由显式的形状位给出；
-  真机一次只有一个物体，单形状部署与实机一致。对象池代码与开关保留，供未来的混合/从零训练
-  （方案 2）使用；在此之前需要先对齐池-球的重置分布。
+- **Phase 2（对象池，已移除）**：曾实现“一个环境两物体、逐集随机激活”的混合环境，用于尝试无
+  形状位的单一策略；发现池-球环境的重置分布与单形状环境不一致，球专家在池中会退化为推/滚
+  （严格口径球 0/200）。用户决定放弃从零/混合训练后，对象池代码与相关开关已删除；
+- **当前最终方法**：一个形状条件权重在**单形状环境**中训练/评测，形状由显式的形状位给出；
+  真机一次只有一个物体，单形状部署与实机一致。
 
 ## 当前交付与已知限制
 
@@ -222,7 +222,7 @@ python scripts/rsl_rl/train.py --task Template-Ur5e-Drillgrasp-v0 --headless \
 - 球在极端观测延迟下与专家仍有残余差距（安全延迟范围内表现稳定）；
 - 手臂速率限幅低于任务合同要求时双方均不达标；
 - 方块随机位姿未单独训练（依赖零样本容差）；球随机位姿已训练，范围以配置为准；
-- 对象池的球重置、从零混合训练（方案 2）、柱体（Phase 3）与真机桥/感知/部署流程尚未完成；
+- 柱体（Phase 3）与真机桥/感知/部署流程尚未完成；
 - 全部结果来自仿真；真机还需 j4–j3 耦合对齐、相机标定与触觉标定。
 
 ## 文档

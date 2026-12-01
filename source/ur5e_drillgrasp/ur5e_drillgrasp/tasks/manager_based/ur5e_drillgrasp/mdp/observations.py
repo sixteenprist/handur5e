@@ -17,7 +17,6 @@ from isaaclab.assets import Articulation  # [归档 2026-10-15] RigidObject 未�
 from isaaclab.envs import ManagerBasedRLEnv
 from isaaclab.utils.math import quat_apply
 from . import object_geometry as _objgeo  # [Phase 1] 形状抽象（box/sphere）
-from . import object_pool as _pool  # [Phase 2] 混合形状对象池
 
 
 def object_is_ball(env: ManagerBasedRLEnv) -> torch.Tensor:
@@ -25,10 +24,8 @@ def object_is_ball(env: ManagerBasedRLEnv) -> torch.Tensor:
 
     仅在 SHAPE_OBS=1 时挂入 PolicyCfg；默认关闭以保持旧权重 111 维兼容。
     """
-    if not _pool.enabled(env):
-        v = 0.0 if _objgeo.is_box() else 1.0  # 单形状模式：几何决定形状位
-        return torch.full((env.num_envs, 1), v, device=env.device)
-    return _pool.is_ball(env).float().unsqueeze(-1)
+    v = 0.0 if _objgeo.is_box() else 1.0  # 单形状：几何决定形状位
+    return torch.full((env.num_envs, 1), v, device=env.device)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -92,12 +89,12 @@ def _palm_id(env: ManagerBasedRLEnv) -> int:
 
 def object_position(env: ManagerBasedRLEnv) -> torch.Tensor:
     """(W) Cube 质心位置 → (N, 3)."""
-    return _pool.active_pos(env)
+    return env.scene["cube_obj"].data.root_pos_w
 
 
 def object_orientation(env: ManagerBasedRLEnv) -> torch.Tensor:
     """(W) Cube 朝向（四元数 wxyz）→ (N, 4)."""
-    return _pool.active_quat(env)
+    return env.scene["cube_obj"].data.root_quat_w
 
 
 def object_lin_vel(env: ManagerBasedRLEnv) -> torch.Tensor:
@@ -105,14 +102,14 @@ def object_lin_vel(env: ManagerBasedRLEnv) -> torch.Tensor:
     【critic 特权观测】success_stage1 的"稳定"判定依赖 cube 线速度 (<0.10)，
     但 actor 观测中没有速度项 → 交给 critic 做更准的价值估计。
     """
-    return _pool.active_lin_vel(env)
+    return env.scene["cube_obj"].data.root_lin_vel_w
 
 
 def object_ang_vel(env: ManagerBasedRLEnv) -> torch.Tensor:
     """(W) Cube 角速度 → (N, 3).
     【critic 特权观测】同上，"稳定"判定还要求角速度 < 0.20。
     """
-    return _pool.active_ang_vel(env)
+    return env.scene["cube_obj"].data.root_ang_vel_w
 
 
 # ══════════════════════════════════════════════════════════════
@@ -159,12 +156,12 @@ def tcp_position(env: ManagerBasedRLEnv) -> torch.Tensor:
 
 def tcp_to_cube(env: ManagerBasedRLEnv) -> torch.Tensor:
     """(W) TCP → Cube 质心的向量。Stage 1 核心观测。"""
-    return _pool.active_pos(env) - tcp_position(env)  # (N, 3)
+    return env.scene["cube_obj"].data.root_pos_w - tcp_position(env)  # (N, 3)
 
 
 def palm_to_cube(env: ManagerBasedRLEnv) -> torch.Tensor:
     """(W) 手掌 → Cube 质心的向量。"""
-    return _pool.active_pos(env) - palm_position(env)  # (N, 3)
+    return env.scene["cube_obj"].data.root_pos_w - palm_position(env)  # (N, 3)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -183,7 +180,7 @@ def fingertip_to_cube_surface(env: ManagerBasedRLEnv) -> torch.Tensor:
         # v85: body_pos_w→body_link_pos_w（link frame，与 rewards._get_fingertip_pos 一致）
         # v94: find_bodies→_get_body_id（缓存）
         tip_pos = robot.data.body_link_pos_w[:, _get_body_id(env, name)]  # (N, 3)
-        vecs.append(_pool.surface_vector(env, tip_pos))             # 指尖→当前物体表面
+        vecs.append(_objgeo.surface_vector(tip_pos, env.scene["cube_obj"].data.root_pos_w))             # 指尖→当前物体表面
     return torch.cat(vecs, dim=-1)                                 # (N, 15)
 
 

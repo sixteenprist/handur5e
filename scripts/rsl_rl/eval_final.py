@@ -61,7 +61,6 @@ from rsl_rl.runners import OnPolicyRunner  # noqa: E402
 
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.agents.rsl_rl_ppo_cfg import PPORunnerCfg  # noqa: E402
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import rewards as R  # noqa: E402
-from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.mdp import object_pool as P  # noqa: E402, [Phase 2] 当前物体
 from ur5e_drillgrasp.tasks.manager_based.ur5e_drillgrasp.ur5e_drillgrasp_env_cfg import (  # noqa: E402
     apply_final_deploy_overrides,
 )
@@ -85,8 +84,7 @@ def main():
 
     uw = env.unwrapped
     obs, _ = env.reset()
-    # [Phase 2] 读“当前激活物体”（非池模式 = cube_obj，逐位等价）
-    cp0 = P.active_pos(uw).clone()  # 每集起始物体位置（reset 精确复位）
+    cp0 = uw.scene["cube_obj"].data.root_pos_w.clone()  # 每集起始物体位置（reset 精确复位）
 
     zmax = torch.zeros(N, device=uw.device)  # 净提升最大值
     dmax = torch.zeros(N, device=uw.device)  # 全程 xy 漂移最大值
@@ -106,7 +104,7 @@ def main():
             obs, _, _, _ = env.step(a)
             fv = torch.norm(R._fingertip_force_vectors(uw), dim=-1)  # (N,5) 指尖力
             gate_ok = (fv[:, 0] >= F_THR) & (fv[:, 1:].max(dim=1).values >= F_THR)
-            ppos = P.active_pos(uw)
+            ppos = uw.scene["cube_obj"].data.root_pos_w
             dz = ppos[:, 2] - cp0[:, 2]
             dxy = torch.norm((ppos - cp0)[:, :2], dim=-1)
             newly = (zmax < SUCCESS_HEIGHT) & (dz >= SUCCESS_HEIGHT)  # 本步首次达标
