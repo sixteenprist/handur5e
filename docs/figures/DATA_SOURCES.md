@@ -1,4 +1,4 @@
-# 图表数据来源（2026-10-18）
+# 图表数据来源（2026-12-11）
 
 | 图 | 数据来源 |
 |---|---|
@@ -14,3 +14,4 @@
 | fig10 课程消融对比 | 无课程=logs/train_ablate_nocurr.log(文本解析,全 21790);自动课程=TB 拼接 runs57;100 迭代平滑;虚线=不稳定事件(约 13k/19.3k/20.1k/21.77k) |
 | fig11 延迟时序 | 机制示意（无数据；对应 §4.2 语义） |
 | fig12 球体扩展 | logs/ball_evals.log + logs/ball_delay_evals.log（200 集/项） |
+| fig13 学生 vs 专家 | 严格: logs/pose_bc_{cube,ball}_200.log、logs/strict_v58_cube.log、logs/ball_pose_final.log（200 集）；部署: logs/deploy_pose_{cube,ball}.log、logs/eval_deploy_actdelay.log、logs/deploy_pose_ballexpert.log（100 集/场景） |

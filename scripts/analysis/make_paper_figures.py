@@ -332,9 +332,74 @@ for i, v in enumerate(drift):
     axes[1].text(i + 0.18, v + 0.25, f"{v:.1f}", ha="center", fontsize=8)
 fig.tight_layout(); save(fig, "fig12_sphere_extension.png")
 
+# ─────────────────────────────────────────────────────────────────────────
+# Fig 13. 学生 vs 两个专家：严格口径与观测延迟（最终交付）
+#   严格: logs/pose_bc_{cube,ball}_200.log（学生 112 维）; logs/strict_v58_cube.log;
+#         logs/ball_pose_final.log（球位姿专家）
+#   部署: logs/deploy_pose_{cube,ball}.log（学生）; logs/eval_deploy_actdelay.log（v58）;
+#         logs/deploy_pose_ballexpert.log（球位姿专家）；100 集/场景
+# ─────────────────────────────────────────────────────────────────────────
+def _strict_pair(path):
+    txt = open(path, encoding="utf-8", errors="ignore").read()
+    m1 = re.search(r"严格抓取成功\s*:\s*\d+/\d+\s*=\s*([\d.]+)%", txt)
+    m2 = re.search(r"严格\+漂移\s*:\s*\d+/\d+\s*=\s*([\d.]+)%", txt)
+    return (float(m1.group(1)), float(m2.group(1)))
+
+def _deploy_success(path):
+    rows = {}
+    for line in open(path, encoding="utf-8", errors="ignore"):
+        m = re.match(r"^([A-Za-z0-9_.]+)\s+([\d.]+)%", line.strip())
+        if m:
+            rows[m.group(1)] = float(m.group(2))
+    return rows
+
+strict = {
+    "cube student": _strict_pair(os.path.join(ROOT, "logs/pose_bc_cube_200.log")),
+    "cube expert": _strict_pair(os.path.join(ROOT, "logs/strict_v58_cube.log")),
+    "ball student": _strict_pair(os.path.join(ROOT, "logs/pose_bc_ball_200.log")),
+    "ball expert": _strict_pair(os.path.join(ROOT, "logs/ball_pose_final.log")),
+}
+deploy = {
+    "cube student": _deploy_success(os.path.join(ROOT, "logs/deploy_pose_cube.log")),
+    "cube expert": _deploy_success(os.path.join(ROOT, "logs/eval_deploy_actdelay.log")),
+    "ball student": _deploy_success(os.path.join(ROOT, "logs/deploy_pose_ball.log")),
+    "ball expert": _deploy_success(os.path.join(ROOT, "logs/deploy_pose_ballexpert.log")),
+}
+labels = ["cube\nstudent", "cube\nexpert (v58)", "ball ±4cm\nstudent", "ball ±4cm\nexpert"]
+names = list(strict.keys())
+x = np.arange(len(labels)); w = 0.36
+fig, axes = plt.subplots(1, 2, figsize=(10.6, 3.6))
+strict_vals = [strict[n][0] for n in names]
+drift_vals = [strict[n][1] for n in names]
+axes[0].bar(x - w / 2, strict_vals, w, color="#9ecae1", label="strict")
+axes[0].bar(x + w / 2, drift_vals, w, color="#2f6db3", label="strict + drift")
+axes[0].set_ylim(90, 101.2); axes[0].set_xticks(x, labels, fontsize=8)
+axes[0].set_ylabel("Success rate (%)"); axes[0].legend(fontsize=8, loc="lower right")
+axes[0].set_title("(a) Strict grasp, 200 episodes")
+for i, (a, b) in enumerate(zip(strict_vals, drift_vals)):
+    axes[0].text(i - w / 2, a + 0.15, f"{a:.0f}", ha="center", fontsize=7)
+    axes[0].text(i + w / 2, b + 0.15, f"{b:.1f}", ha="center", fontsize=7)
+dkeys = ["baseline", "delay_d1", "delay_d2", "delay_d4"]
+dx = [0, 1, 2, 4]
+styles = {
+    "cube student": ("#2f6db3", "o", "-"),
+    "cube expert": ("#2f6db3", "o", "--"),
+    "ball student": ("#b35b2f", "s", "-"),
+    "ball expert": ("#b35b2f", "s", "--"),
+}
+for n in names:
+    ys = [deploy[n].get(k, np.nan) for k in dkeys]
+    c, m, ls = styles[n]
+    axes[1].plot(dx, ys, color=c, marker=m, linestyle=ls, markersize=4, linewidth=1.4, label=n)
+axes[1].set_ylim(84, 102); axes[1].set_xticks(dx, ["0", "1", "2", "4"])
+axes[1].set_xlabel("Observation delay (steps)"); axes[1].set_ylabel("Success rate (%)")
+axes[1].set_title("(b) Observation-delay sweep (100 episodes/scenario)")
+axes[1].legend(fontsize=7, loc="lower left")
+fig.tight_layout(); save(fig, "fig13_student_vs_experts.png")
+
 # ── 数据来源清单 ──
-with open(os.path.join(OUT, "DATA_SOURCES.md"), "w", encoding="utf-8") as f:
-    f.write("""# 图表数据来源（2026-10-18）
+with open(os.path.join(OUT, "DATA_SOURCES.md"), "w", encoding="utf-8", newline="\r\n") as f:
+    f.write("""# 图表数据来源（2026-12-11）
 
 | 图 | 数据来源 |
 |---|---|
@@ -350,5 +415,6 @@ with open(os.path.join(OUT, "DATA_SOURCES.md"), "w", encoding="utf-8") as f:
 | fig10 课程消融对比 | 无课程=logs/train_ablate_nocurr.log(文本解析,全 21790);自动课程=TB 拼接 runs57;100 迭代平滑;虚线=不稳定事件(约 13k/19.3k/20.1k/21.77k) |
 | fig11 延迟时序 | 机制示意（无数据；对应 §4.2 语义） |
 | fig12 球体扩展 | logs/ball_evals.log + logs/ball_delay_evals.log（200 集/项） |
+| fig13 学生 vs 专家 | 严格: logs/pose_bc_{cube,ball}_200.log、logs/strict_v58_cube.log、logs/ball_pose_final.log（200 集）；部署: logs/deploy_pose_{cube,ball}.log、logs/eval_deploy_actdelay.log、logs/deploy_pose_ballexpert.log（100 集/场景） |
 """)
 print("DATA_SOURCES.md 已生成")

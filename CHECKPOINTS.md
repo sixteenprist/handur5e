@@ -57,7 +57,7 @@
 - **㉕ Phase 2「一个权重」对象池（已完成：方块100%/球97.5%）**｜㉖ v60 从零一个权重（进行中）
 - **㉗ 最终交付：专家蒸馏（随机位姿）**｜㉘ 工程清理与代码审计｜㉙ README 重写与冗余优化｜
   **㉚ 结题：删除对象池/放弃从零**｜**㉛ 无池全量复检与 README 优化**｜
-  **㉜ 物体扩展方式评审**｜交付与版本索引｜附录：checkpoint 映射
+  **㉜ 物体扩展方式评审**｜**㉝ 论文图 13（学生 vs 专家）**｜交付与版本索引｜附录：checkpoint 映射
 
 ## 常用命令
 
@@ -863,6 +863,17 @@ rate0.5 双方失败（合同 ≥1.5）；柱体待办。（2026-12-01 更新：
 **保留想法/复跑状态**：`ur5e_new` 暂停在 `model_4100`；与旧从零 attempt 对比：旧 run 在 2000–2500
 推进课程、后于 8610 崩回；新 run 到 4100 仍在课程初始、无 lift_success；配置/血统不同，不能判定为回归。
 详细分析与参考见文档。
+
+## ㉝ 论文图 13：学生 vs 两个专家（2026-12-11）
+
+**产物**：`docs/figures/fig13_student_vs_experts.png`
+- (a) 严格/严格+漂移（200 集）：方块学生 vs v58；球 ±4cm 学生 vs 球位姿专家；
+- (b) 观测延迟 0/1/2/4 步（100 集/场景）：学生与专家四条曲线对照。
+
+**数据**：`logs/pose_bc_{cube,ball}_200.log`、`logs/strict_v58_cube.log`、`logs/ball_pose_final.log`；
+`logs/deploy_pose_{cube,ball}.log`、`logs/eval_deploy_actdelay.log`、`logs/deploy_pose_ballexpert.log`。
+**生成**：`scripts/analysis/make_paper_figures.py`（fig13 段）；`DATA_SOURCES.md` 已更新；
+论文 §6.10 引用图 13，附录改为 fig1–fig13。
 
 ## 交付与版本索引（按用途排序）
 

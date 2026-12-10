@@ -310,7 +310,7 @@ v59 的混合微调未能让球脱离"推/滚/托举"局部最优（严格口径
 | 动作延迟+β=0.5 | 100%（100） | 83%（80） |
 | 滤波+延迟/噪声组合 | 100%（100） | 99–100%（100） |
 
-进一步把球专家的随机位姿纳入：球专家先做 ±4cm 位姿随机化微调（3000 迭代，严格 200/200、严格+漂移 98.5%），再按同样流程重采球数据并增广 BC。最终学生（`grasp_v60_distilled_aug_pose.pt`）在球 ±4cm 随机位姿下严格 200/200（严格+漂移 99.0%，略超专家 98.5%）；部署矩阵中方块除 4 步延迟 94% 外全 100%，球除 4 步延迟 88%（专家 96%）外全 100%。因此一个权重（形状位）在方块名义位与球 ±4cm 随机位姿下均达到与专用专家同档的水平，**无需 PPO**。两点说明：(1) 该结果是蒸馏（非从零训练）；用户已决定放弃从零形状条件化训练，结题以蒸馏单权重为准；(2) 池混合环境的球重置分布与单形状不一致（球专家本身在池中退化为推/滚），故球验收采用单形状部署环境；对象池代码已随之移除。
+进一步把球专家的随机位姿纳入：球专家先做 ±4cm 位姿随机化微调（3000 迭代，严格 200/200、严格+漂移 98.5%），再按同样流程重采球数据并增广 BC。最终学生（`grasp_v60_distilled_aug_pose.pt`）在球 ±4cm 随机位姿下严格 200/200（严格+漂移 99.0%，略超专家 98.5%）；部署矩阵中方块除 4 步延迟 94% 外全 100%，球除 4 步延迟 88%（专家 96%）外全 100%。因此一个权重（形状位）在方块名义位与球 ±4cm 随机位姿下均达到与专用专家同档的水平，**无需 PPO**。两点说明：(1) 该结果是蒸馏（非从零训练）；用户已决定放弃从零形状条件化训练，结题以蒸馏单权重为准；(2) 池混合环境的球重置分布与单形状不一致（球专家本身在池中退化为推/滚），故球验收采用单形状部署环境；对象池代码已随之移除。学生与两个专家的严格口径（含严格+漂移）及观测延迟扫描对照见**图 13**。
 
 ## 7 讨论与局限
 
@@ -382,4 +382,4 @@ SHAPE_OBS=1 OBJECT_KIND=sphere OBJECT_SIZE=0.03 BALL_POSE_RANGE=0.04 \
 
 ## 附录 C：图表与数据来源
 
-见 `docs/figures/`(fig1–fig12)与 `docs/figures/DATA_SOURCES.md`；实验表原始日志：`logs/eval_deploy_full2.log`(v57)、`logs/eval_deploy_actdelay.log`(v58)、`logs/delay_evals.log`、`logs/dr_evals.log`、`logs/ball_evals.log`(球体 200 集)、`logs/train_ball_ft.log`(球体微调)、`logs/ball_delay_evals.log`(球体滤波/200 集)、`logs/train_ball_delay.log`(球体延迟微调)、`logs/acc_pool_cube.log`/`logs/acc_pool_ball.log`/`logs/acc_nopool_cube.log`(v59 各 200 集)、`logs/deploy_v59.log`(v59 部署裕度) 等。
+见 `docs/figures/`(fig1–fig13)与 `docs/figures/DATA_SOURCES.md`；实验表原始日志：`logs/eval_deploy_full2.log`(v57)、`logs/eval_deploy_actdelay.log`(v58)、`logs/delay_evals.log`、`logs/dr_evals.log`、`logs/ball_evals.log`(球体 200 集)、`logs/train_ball_ft.log`(球体微调)、`logs/ball_delay_evals.log`(球体滤波/200 集)、`logs/train_ball_delay.log`(球体延迟微调)、`logs/acc_pool_cube.log`/`logs/acc_pool_ball.log`/`logs/acc_nopool_cube.log`(v59 各 200 集)、`logs/deploy_v59.log`(v59 部署裕度) 等。
