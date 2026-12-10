@@ -270,6 +270,8 @@ SHAPE_OBS=1 python scripts/rsl_rl/train.py --task Template-Ur5e-Drillgrasp-v0 --
 ## 已知限制
 
 - 单权重依赖形状位：真机需要球/方块分类（或任务告知），当前未包含感知实现；
+- 形状扩展目前仅两种基元（box/sphere）、固定尺寸、单形状环境；混合形状 batch、形状位消融与
+  held-out 尺寸/形状尚未评估（见 `docs/OBJECT_EXTENSION_REVIEW.md`）；
 - 球在极端观测延迟下与专家仍有残余差距（安全延迟范围内表现稳定）；
 - 手臂速率限幅低于任务合同要求时双方均不达标；
 - 方块随机位姿未单独训练（依赖零样本容差）；球随机位姿已训练，范围以配置为准；
@@ -298,6 +300,7 @@ SHAPE_OBS=1 python scripts/rsl_rl/train.py --task Template-Ur5e-Drillgrasp-v0 --
 | `CHECKPOINTS.md` | 项目状态单一入口：版本演进、实验结论、复现配方与交付索引 |
 | `DEPLOY_INTERFACE.md` | 真机接口合同：观测/动作/频率、起始位姿、校准与裕度 |
 | `docs/CODE_GUIDE.md` | 代码详解：配置、MDP 模块、训练/评测脚本与修改指南 |
+| `docs/OBJECT_EXTENSION_REVIEW.md` | 物体扩展方式评审：文献/开源对照、合理性、规范缺口与补实验优先级 |
 | `docs/PAPER_DRAFT.md` | 论文草稿（自动课程、延迟鲁棒化、部署裕度、形状扩展、蒸馏） |
 | `docs/figures/` | 论文图表与逐图数据来源 |
 
